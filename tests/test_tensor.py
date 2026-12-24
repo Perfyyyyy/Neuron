@@ -152,8 +152,6 @@ AXES = [None, 0, 1, -1, (0, 1), (0, -1)]
 @pytest.mark.parametrize("axis", AXES)
 @pytest.mark.parametrize("keep", [False, True])
 def test_reduction_grad(fn, axis, keep):
-    if fn is ops.norm and axis is None:
-        pytest.skip("covered by test_norm_any_ndim")
     shape = (3, 4) if axis == (0, 1) or axis == (0, -1) else (2, 3, 4)
     gradcheck(lambda x: fn(x, axis=axis, keepdims=keep), rand(shape, .5, 2))
 
