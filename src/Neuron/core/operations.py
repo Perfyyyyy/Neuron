@@ -817,3 +817,12 @@ def arctanh(a):
     def backwardsFunc(grad):
         accumulateGrad(a, grad / (1 - a.data ** 2))
     return createResult(data, 'arctanh', (a, ), backwardsFunc)
+
+def sigmoid(a):
+    a = ensureTensor(a)
+    e = np.exp(-np.abs(a.data))
+    data = np.where(a.data >= 0, 1 / (1 + e), e / (1 + e))
+
+    def backwardsFunc(grad):
+        accumulateGrad(a, grad * data * (1 - data))
+    return createResult(data, 'sigmoid', (a, ), backwardsFunc)
