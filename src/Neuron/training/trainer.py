@@ -1,7 +1,7 @@
 import math
 import numpy as np
 from ..serialization import saveCheckpoint, loadCheckpoint
-from .evaluator import Average, evaluate
+from .evaluator import Average, evaluate, unpackBatch
 
 class Trainer:
     def __init__(self, model, optimizer, criterion, metrics = None, logger = None):
@@ -18,7 +18,8 @@ class Trainer:
         average = Average(self.criterion, self.metrics)
         self.model.train()
 
-        for inputs, targets in loader:
+        for batch in loader:
+            inputs, targets = unpackBatch(batch)
             self.optimizer.zeroGrad()
             outputs = self.model(inputs)
             loss = self.criterion(outputs, targets)
@@ -63,7 +64,7 @@ class Trainer:
                 self.logger.info(f'epoch {self.epoch}  {values}')
 
             if checkpoint_path is not None and improved:
-                self.save(checkpoint_path)
+                self.save(checkpoint_path, train_loader)
 
             if patience is not None and waited >= patience:
                 if self.logger is not None:
@@ -72,11 +73,20 @@ class Trainer:
 
         return self.history
 
-    def save(self, path):
-        saveCheckpoint(path, self.model, self.optimizer, epoch = self.epoch, best_loss = self.best_loss)
+    def save(self, path, loader = None):
+        random = {'model': self.model.rngState()}
+        if hasattr(loader, 'rngState'):
+            random['loader'] = loader.rngState()
+        saveCheckpoint(path, self.model, self.optimizer, epoch = self.epoch, best_loss = self.best_loss, random = random)
 
-    def load(self, path):
+    def load(self, path, loader = None):
         extra = loadCheckpoint(path, self.model, self.optimizer)
         self.epoch = extra.get('epoch', 0)
         self.best_loss = extra.get('best_loss', math.inf)
+        random = extra.get('random', {})
+        self.model.setRngState(random.get('model', {}))
+
+        if loader is not None and 'loader' in random:
+            loader.setRngState(random['loader'])
+            
         return self

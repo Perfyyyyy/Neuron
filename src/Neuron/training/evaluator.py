@@ -1,4 +1,14 @@
 import numpy as np
+from collections.abc import Mapping
+
+def unpackBatch(batch):
+    if isinstance(batch, Mapping):
+        if set(batch) != {'inputs', 'targets'}:
+            raise ValueError(f'Dictionary batches need the keys inputs and targets, got {list(batch)}')
+        return batch['inputs'], batch['targets']
+    if not isinstance(batch, (tuple, list)) or len(batch) != 2:
+        raise ValueError('Batches must be (inputs, targets)')
+    return batch[0], batch[1]
 
 class Average:
     def __init__(self, criterion, metrics):
@@ -34,7 +44,8 @@ def evaluate(model, loader, criterion = None, metrics = None):
     model.eval()
 
     try:
-        for inputs, targets in loader:
+        for batch in loader:
+            inputs, targets = unpackBatch(batch)
             outputs = model(inputs)
             loss = None if criterion is None else criterion(outputs, targets)
             average.add(outputs, targets, loss)

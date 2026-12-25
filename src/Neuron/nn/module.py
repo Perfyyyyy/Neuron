@@ -11,6 +11,7 @@ class Module:
         object.__setattr__(self, '_parameters', OrderedDict())
         object.__setattr__(self, '_modules', OrderedDict())
         object.__setattr__(self, 'training', True)
+        object.__setattr__(self, '_buffers', OrderedDict())
 
     def __setattr__(self, name, value):
         parameters = self.__dict__.get('_parameters')
@@ -26,6 +27,17 @@ class Module:
 
         if name.startswith('_'):
             return
+
+        buffers = self._buffers
+        if name in buffers:
+            if isinstance(value, (Parameter, Module)):
+                del buffers[name]
+            else:
+                if value is not None:
+                    value = self._asBuffer(value)
+                    object.__setattr__(self, name, value)
+                buffers[name] = value
+                return
         
         if isinstance(value, Parameter):
             modules.pop(name, None)
@@ -41,6 +53,7 @@ class Module:
         object.__delattr__(self, name)
         self.__dict__.get('_parameters', {}).pop(name, None)
         self.__dict__.get('_modules', {}).pop(name, None)
+        self.__dict__.get('_buffers', {}).pop(name, None)
 
     def forward(self, *args, **kwargs):
         raise NotImplementedError(f'{self.__class__.__name__}.forward() must be implemented')
@@ -116,6 +129,45 @@ class Module:
         for _, parameter in self.namedParameters(recurse = recurse):
             yield parameter
 
+    @staticmethod
+    def _asBuffer(value):
+        if isinstance(value, Tensor):
+            value = value.numpy()
+        return Tensor(value)
+
+    def registerBuffer(self, name, value):
+        self._checkName(name)
+        if name in self._parameters or name in self._modules:
+            raise KeyError(f'{name} is already a parameter or module')
+        if hasattr(self, name) and name not in self._buffers:
+            raise KeyError(f'Attribute {name} already exists')
+        if value is not None:
+            value = self._asBuffer(value)
+        object.__setattr__(self, name, value)
+        self._buffers[name] = value
+        return self
+
+    def namedBuffers(self):
+        for prefix, module in self.namedModules():
+            for name, buffer in module._buffers.items():
+                if buffer is not None:
+                    yield (f'{prefix}.{name}' if prefix else name), buffer
+
+    def buffers(self):
+        for _, buffer in self.namedBuffers():
+            yield buffer
+
+    def rngState(self):
+        return {name: module._rng.bit_generator.state
+                for name, module in self.namedModules() if hasattr(module, '_rng')}
+
+    def setRngState(self, states):
+        modules = dict(self.namedModules())
+        for name, state in states.items():
+            if name not in modules or not hasattr(modules[name], '_rng'):
+                raise KeyError(f'No module with a random generator named {name!r}')
+            modules[name]._rng.bit_generator.state = state
+
     def namedChildren(self):
         yield from self._modules.items()
 
@@ -180,6 +232,8 @@ class Module:
 
         for name, parameter in self.namedParameters(remove_duplicate = False):
             state[name] = parameter.numpy()
+        for name, buffer in self.namedBuffers():
+            state[name] = buffer.numpy()
         return state
 
     def loadStateDict(self, state_dict, strict = True):
@@ -190,6 +244,7 @@ class Module:
             raise TypeError('Strict must be boolean')
 
         current = OrderedDict(self.namedParameters(remove_duplicate = False))
+        current.update(self.namedBuffers())
         missing = [name for name in current if name not in state_dict]
         unexpected = [name for name in state_dict if name not in current]
 
@@ -212,9 +267,9 @@ class Module:
 
             prepared.append((parameter, array.astype(parameter.dtype, copy = True)))
 
-        for parameter, array in prepared:
-            parameter.data = array
-            parameter.zero_grad()
+        for target, array in prepared:
+            target.data = array
+            target.grad = None
 
         return missing, unexpected
 

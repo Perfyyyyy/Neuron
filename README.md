@@ -1,12 +1,12 @@
 <div align="center">
 
-# 🧠 Neuron
+# Neuron
 
 **A deep learning library built from scratch on NumPy, with its own autograd engine.**
 
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![NumPy](https://img.shields.io/badge/built%20on-NumPy-013243?logo=numpy&logoColor=white)
-![MNIST](https://img.shields.io/badge/MNIST%20test%20accuracy-97.76%25-brightgreen)
+![MNIST](https://img.shields.io/badge/MNIST%20test%20accuracy-99.05%25-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 [Features](#-features) · [Install](#-installation) · [Quick start](#-quick-start) · [MNIST](#-mnist) · [Roadmap](#%EF%B8%8F-roadmap)
@@ -17,14 +17,14 @@
 
 Neuron shows how a deep learning framework works on the inside, from the gradient of a single multiplication up to a full training loop. The only runtime dependency is NumPy.
 
-## ✨ Features
+## Features
 
 | Area | What you get |
 |---|---|
 | **Autograd** | Reverse-mode differentiation, broadcasting, detection of unsafe in-place changes |
 | **Operations** | Arithmetic, reductions, `matmul`, `einsum`, linear algebra, shape ops, indexing |
 | **Modules** | `Module`, `Parameter`, `Sequential`, `ModuleList` |
-| **Layers** | `Linear`, `Flatten`, `Dropout`, `ReLU`, `Sigmoid`, `Tanh`, `Softmax`, `Identity` |
+| **Layers** | `Linear`, `Conv2d`, `MaxPool2d`, `AvgPool2d`, `Flatten`, `Dropout`, `ReLU`, `Sigmoid`, `Tanh`, `Softmax`, `Identity` |
 | **Initialization** | Xavier and Kaiming, uniform and normal |
 | **Losses** | MSE, L1 and cross-entropy |
 | **Optimizers** | SGD (momentum, Nesterov) and Adam |
@@ -32,10 +32,10 @@ Neuron shows how a deep learning framework works on the inside, from the gradien
 | **Training** | `Trainer` with metrics, early stopping and checkpoints |
 | **Serialization** | Save and load models without pickle |
 
-## 📦 Installation
+## Installation
 
 ```bash
-git clone https://github.com/Perfyyyyy/Neuron.git
+git clone https://github.com/USERNAME/Neuron.git
 cd Neuron
 python -m venv .venv
 ```
@@ -46,7 +46,7 @@ Activate the environment (`.venv\Scripts\activate` on Windows, `source .venv/bin
 python -m pip install -e ".[dev]"
 ```
 
-## 🚀 Quick start
+## Quick start
 
 Learn XOR, the classic problem a single linear layer can’t solve:
 
@@ -74,7 +74,7 @@ for step in range(500):
 print(model(x).numpy().round(2))
 ```
 
-## 🔬 Autograd on its own
+## Autograd on its own
 
 ```python
 from Neuron.core import Tensor
@@ -86,21 +86,23 @@ y.backwardPropagation()
 print(x.grad)  # [2. 4. 6.]
 ```
 
-## 🔢 MNIST
+## MNIST
 
 [MNIST](examples/mnist.py) is a set of 70,000 images of handwritten digits, and a standard first test for a neural network library.
 
 ```bash
-python examples/mnist.py
+python examples/mnist.py        # fully connected, under a minute
+python examples/mnist_cnn.py    # convolutional, a few minutes
 ```
 
 | Model | Parameters | Epochs | Test accuracy |
 |---|---|---|---|
-| `Linear(784, 128)` → `ReLU` → `Linear(128, 10)` | 101,770 | 10 | **97.76%** |
+| `Linear(784, 128)` → `ReLU` → `Linear(128, 10)` | 101,770 | 10 | 97.76% |
+| Two `Conv2d` + `MaxPool2d` blocks, then two `Linear` layers | 206,922 | 5 | **99.05%** |
 
-Trained with Adam (learning rate 0.001), batch size 64 and seed 42.
+Both use Adam (learning rate 0.001), batch size 64 and seed 42. The CNN lowers the rate to 0.0002 for its last two epochs.
 
-## 💾 Saving and resuming
+## Saving and resuming
 
 ```python
 from Neuron.serialization import saveCheckpoint, loadCheckpoint
@@ -109,7 +111,7 @@ saveCheckpoint("checkpoint.npz", model, optimizer, epoch=5)
 extra = loadCheckpoint("checkpoint.npz", model, optimizer)
 ```
 
-## 📖 Things to know
+## Things to know
 
 | Behaviour | What to do |
 |---|---|
@@ -117,7 +119,7 @@ extra = loadCheckpoint("checkpoint.npz", model, optimizer)
 | `np.asarray` raises on tensors that need gradients | Call `.numpy()` to get a copy |
 | Gradients accumulate | Call `optimizer.zeroGrad()` before each backward pass |
 
-## 🗂️ Project structure
+## Project structure
 
 ```text
 Neuron/
@@ -139,7 +141,7 @@ Neuron/
 └── tests/
 ```
 
-## 🧪 Testing
+## Testing
 
 ```bash
 python -m pytest tests -q
@@ -147,18 +149,18 @@ python -m pytest tests -q
 
 Gradients are checked against finite differences.
 
-## 🗺️ Roadmap
+## Roadmap
 
 - [x] Autograd engine
 - [x] Modules, layers, losses and optimizers
 - [x] Data loading, training and serialization
 - [x] MNIST example
-- [ ] Convolution and pooling
+- [x] Convolution and pooling
 - [ ] Batch normalization
 - [ ] Learning rate schedulers
 - [ ] `no_grad` mode
 
-## 🤝 Contributing
+## Contributing
 
 Issues and pull requests are welcome. Please include a test with any new operation or bug fix.
 

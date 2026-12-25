@@ -122,7 +122,6 @@ class Tensor:
 
     def __getitem__(self, key):
         from . import operations
-
         return operations.getitem(self, key)
 
     # Gradient Management
