@@ -1,15 +1,17 @@
 import math
 import numpy as np
+from ..nn.optim import ReduceLROnPlateau
 from ..serialization import saveCheckpoint, loadCheckpoint
 from .evaluator import Average, evaluate, unpackBatch
 
 class Trainer:
-    def __init__(self, model, optimizer, criterion, metrics = None, logger = None):
+    def __init__(self, model, optimizer, criterion, metrics = None, logger = None, scheduler = None):
         self.model = model
         self.optimizer = optimizer
         self.criterion = criterion
         self.metrics = dict(metrics or {})
         self.logger = logger
+        self.scheduler = scheduler
         self.epoch = 0
         self.best_loss = math.inf
         self.history = []
@@ -23,7 +25,6 @@ class Trainer:
             self.optimizer.zeroGrad()
             outputs = self.model(inputs)
             loss = self.criterion(outputs, targets)
-
             if not np.isfinite(loss.item()):
                 raise FloatingPointError(f'Loss became {loss.item()} in epoch {self.epoch + 1}')
 
@@ -36,7 +37,8 @@ class Trainer:
     def evaluate(self, loader):
         return evaluate(self.model, loader, self.criterion, self.metrics)
 
-    def fit(self, train_loader, valid_loader = None, epochs = 1, checkpoint_path = None, patience = None):
+    def fit(self, train_loader, valid_loader = None, epochs = 1, checkpoint_path = None,
+            patience = None):
         if isinstance(epochs, bool) or not isinstance(epochs, int) or epochs <= 0:
             raise ValueError('epochs must be a positive integer')
         if patience is not None and (valid_loader is None or patience <= 0):
@@ -58,9 +60,17 @@ class Trainer:
                 else:
                     waited += 1
 
+            lr = getattr(self.optimizer, 'lr', None)
+            if self.scheduler is not None:
+                record['lr'] = lr
+                if isinstance(self.scheduler, ReduceLROnPlateau):
+                    self.scheduler.step(record.get('valid_loss', record['train_loss']))
+                else:
+                    self.scheduler.step()
+
             self.history.append({'epoch': self.epoch, **record})
             if self.logger is not None:
-                values = '  '.join(f'{k}={v:.4f}' for k, v in record.items())
+                values = '  '.join(f'{k}={v:.2e}' if k == 'lr' else f'{k}={v:.4f}' for k, v in record.items())
                 self.logger.info(f'epoch {self.epoch}  {values}')
 
             if checkpoint_path is not None and improved:
@@ -77,16 +87,21 @@ class Trainer:
         random = {'model': self.model.rngState()}
         if hasattr(loader, 'rngState'):
             random['loader'] = loader.rngState()
-        saveCheckpoint(path, self.model, self.optimizer, epoch = self.epoch, best_loss = self.best_loss, random = random)
+        extra = {}
+        if self.scheduler is not None:
+            extra['scheduler'] = self.scheduler.stateDict()
+
+        saveCheckpoint(path, self.model, self.optimizer, epoch = self.epoch,
+                       best_loss = self.best_loss, random = random, **extra)
 
     def load(self, path, loader = None):
         extra = loadCheckpoint(path, self.model, self.optimizer)
         self.epoch = extra.get('epoch', 0)
         self.best_loss = extra.get('best_loss', math.inf)
+        if self.scheduler is not None and 'scheduler' in extra:
+            self.scheduler.loadStateDict(extra['scheduler'])
         random = extra.get('random', {})
         self.model.setRngState(random.get('model', {}))
-
         if loader is not None and 'loader' in random:
             loader.setRngState(random['loader'])
-            
         return self

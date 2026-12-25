@@ -1,5 +1,6 @@
-import numpy as np
 from collections.abc import Mapping
+import numpy as np
+from ..core.gradMode import noGrad
 
 def unpackBatch(batch):
     if isinstance(batch, Mapping):
@@ -44,11 +45,12 @@ def evaluate(model, loader, criterion = None, metrics = None):
     model.eval()
 
     try:
-        for batch in loader:
-            inputs, targets = unpackBatch(batch)
-            outputs = model(inputs)
-            loss = None if criterion is None else criterion(outputs, targets)
-            average.add(outputs, targets, loss)
+        with noGrad():
+            for batch in loader:
+                inputs, targets = unpackBatch(batch)
+                outputs = model(inputs)
+                loss = None if criterion is None else criterion(outputs, targets)
+                average.add(outputs, targets, loss)
     finally:
         for module, mode in modes:
             module.training = mode

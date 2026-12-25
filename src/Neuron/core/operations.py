@@ -2,6 +2,7 @@ import copy
 import string
 import numpy as np
 from . import Tensor
+from .gradMode import isGradEnabled
 # Required Functions:
 
 def getitem(a, key):
@@ -114,7 +115,7 @@ def accumulateGrad(tensor, gradient):
 
 def createResult(data, op, parents, backwardsFunc = None):
     parents = tuple(parents)
-    needsGradient = (any(parent.needsGradient for parent in parents) and np.issubdtype(np.asarray(data).dtype, np.floating))
+    needsGradient = (isGradEnabled() and any(parent.needsGradient for parent in parents) and np.issubdtype(np.asarray(data).dtype, np.floating))
     result = Tensor(data, needsGradient = needsGradient)
 
     if needsGradient:
@@ -130,7 +131,7 @@ def createResult(data, op, parents, backwardsFunc = None):
 
             if backwardsFunc is None:
                 raise RuntimeError('Missing Backwards Function')
-            
+
             if node._version != ownVersion or any(t._version != v for t, v in zip(parents, versions)):
                 raise RuntimeError('A tensor needed for backward calculations was modified in place')
             backwardsFunc(node.grad)

@@ -164,6 +164,10 @@ Gradients are checked against finite differences.
 
 Issues and pull requests are welcome. Please include a test with any new operation or bug fix.
 
+## 🙏 Acknowledgements
+
+The API design is inspired by [PyTorch](https://pytorch.org/).
+
 ## 📄 License
 
 Released under the [MIT License](LICENSE).
