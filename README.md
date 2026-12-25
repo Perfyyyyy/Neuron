@@ -6,7 +6,7 @@
 
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![NumPy](https://img.shields.io/badge/built%20on-NumPy-013243?logo=numpy&logoColor=white)
-![MNIST](https://img.shields.io/badge/MNIST%20test%20accuracy-99.05%25-brightgreen)
+![MNIST](https://img.shields.io/badge/MNIST%20test%20accuracy-99.23%25-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 [Features](#-features) · [Install](#-installation) · [Quick start](#-quick-start) · [MNIST](#-mnist) · [Roadmap](#%EF%B8%8F-roadmap)
@@ -98,9 +98,9 @@ python examples/mnist_cnn.py    # convolutional, a few minutes
 | Model | Parameters | Epochs | Test accuracy |
 |---|---|---|---|
 | `Linear(784, 128)` → `ReLU` → `Linear(128, 10)` | 101,770 | 10 | 97.76% |
-| Two `Conv2d` + `MaxPool2d` blocks, then two `Linear` layers | 206,922 | 5 | **99.05%** |
+| Two `Conv2d` + `BatchNorm2d` + `MaxPool2d` blocks, then two `Linear` layers | 207,018 | 5 | **99.23%** |
 
-Both use Adam (learning rate 0.001), batch size 64 and seed 42. The CNN lowers the rate to 0.0002 for its last two epochs.
+Both use Adam (learning rate 0.001), batch size 64 and seed 42. The CNN uses cosine learning rate decay.
 
 ## Saving and resuming
 
