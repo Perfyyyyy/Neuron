@@ -35,7 +35,7 @@ Neuron shows how a deep learning framework works on the inside, from the gradien
 ## Installation
 
 ```bash
-git clone https://github.com/USERNAME/Neuron.git
+git clone https://github.com/Perfyyyyy/Neuron.git
 cd Neuron
 python -m venv .venv
 ```
