@@ -45,6 +45,8 @@ class Trainer:
             raise ValueError('epochs must be a positive integer')
         if patience is not None and (valid_loader is None or patience <= 0):
             raise ValueError('patience must be positive and needs a valid_loader')
+        if patience is not None and self.waited >= patience:
+            self.waited = 0
 
         for _ in range(epochs):
             record = {f'train_{k}': v for k, v in self.trainEpoch(train_loader).items()}
